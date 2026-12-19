@@ -1,0 +1,17 @@
+# Service: expone las 3 réplicas detrás de una sola IP/puerto y balancea entre ellas.
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: monitoreo
+  labels:
+    app: grafana
+spec:
+  type: NodePort
+  selector:
+    app: grafana
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30300

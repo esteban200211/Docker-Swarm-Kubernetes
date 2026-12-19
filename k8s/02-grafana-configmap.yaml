@@ -1,0 +1,70 @@
+# Provisionamiento declarativo: todas las réplicas arrancan con la misma
+# fuente de datos y el mismo dashboard, así cualquier Pod responde igual.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-provisioning
+  namespace: monitoreo
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: TestData
+        uid: testdata
+        type: grafana-testdata-datasource
+        access: proxy
+        isDefault: true
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: tarea
+        folder: Tarea Kubernetes
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+  demo-dashboard.json: |
+    {
+      "uid": "k8s-demo",
+      "title": "Demo Deployment + ReplicaSet",
+      "timezone": "browser",
+      "refresh": "10s",
+      "time": { "from": "now-30m", "to": "now" },
+      "schemaVersion": 39,
+      "panels": [
+        {
+          "id": 1, "type": "timeseries", "title": "Peticiones por segundo (simulado)",
+          "gridPos": { "x": 0, "y": 0, "w": 16, "h": 9 },
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+          "targets": [
+            { "refId": "A", "scenarioId": "random_walk", "seriesCount": 3, "alias": "pod-$seriesIndex" }
+          ]
+        },
+        {
+          "id": 2, "type": "stat", "title": "Réplicas deseadas",
+          "gridPos": { "x": 16, "y": 0, "w": 8, "h": 9 },
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+          "targets": [
+            { "refId": "A", "scenarioId": "csv_metric_values", "stringInput": "3,3,3,3" }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" }
+        },
+        {
+          "id": 3, "type": "gauge", "title": "Uso de CPU (simulado)",
+          "gridPos": { "x": 0, "y": 9, "w": 12, "h": 8 },
+          "datasource": { "type": "grafana-testdata-datasource", "uid": "testdata" },
+          "targets": [
+            { "refId": "A", "scenarioId": "random_walk", "min": 0, "max": 100 }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+        },
+        {
+          "id": 4, "type": "text", "title": "Acerca de",
+          "gridPos": { "x": 12, "y": 9, "w": 12, "h": 8 },
+          "options": {
+            "mode": "markdown",
+            "content": "### Grafana en Kubernetes\n\n- **Deployment** `grafana` con 3 réplicas\n- **ReplicaSet** generado automáticamente por el Deployment\n- **Service** NodePort `30300`\n- Provisionado con **ConfigMap** y **Secret**"
+          }
+        }
+      ]
+    }
